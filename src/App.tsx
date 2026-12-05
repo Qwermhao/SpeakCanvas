@@ -19,8 +19,9 @@ import type {
   UtteranceProcessResponse,
   VoiceSandboxData,
 } from '../shared/schema';
-import { evaluateFormula } from '../shared/mathEngine';
+import { evaluateFormula, evaluateUnroundedFormula, roundAmount } from '../shared/mathEngine';
 import { PENDING_FINANCE } from '../shared/schema';
+import type { ScenarioImpact } from './components/ScenarioImpact';
 import { CinemaAtmosphere, type CinemaMood } from './components/CinemaAtmosphere';
 import { CausalFlowCard } from './components/CausalFlowCard';
 import { PythonWaterfallCard } from './components/PythonWaterfallCard';
@@ -46,6 +47,23 @@ function createBlankBoard(): CanvasBoardState {
     transcript: [],
     traces: [],
   };
+}
+
+async function auditScenario(board: CanvasBoardState, values: Record<string, number>) {
+  const waterfall = board.cards.find(c => c.type === 'python_waterfall')?.data;
+  if (!waterfall || waterfall.type !== 'python_waterfall') return board.cards;
+  const response = await fetch('/api/reverify-python', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ waterfall, parameters: values }) });
+  if (!response.ok) throw new Error('Could not verify these inputs.');
+  const audit = await response.json();
+  return board.cards.map(card => {
+    if (card.data.type === 'python_waterfall') return { ...card, updatedAt: new Date().toISOString(), data: { ...card.data, steps: audit.steps,
+      netResult: audit.netResult, breakEvenValue: audit.breakEvenValue, pythonVerification: audit.proof,
+      trapAlert: { ...card.data.trapAlert, title: `Net result ${card.data.currency}${audit.netResult.toFixed(2)}`, severity: audit.netResult < 0 ? 'critical' as const : 'resolved' as const } } };
+    if (card.data.type === 'voice_sandbox') return { ...card, data: { ...card.data,
+      parameters: card.data.parameters.map(p => ({ ...p, value: values[p.key] ?? p.value })) } };
+    return card;
+  });
 }
 
 export const App: React.FC = () => {
@@ -82,6 +100,8 @@ export const App: React.FC = () => {
   liveParamsRef.current = liveParams;
 
   const autoPlayTokenRef = useRef(0);
+  const auditVersion = useRef(0);
+  const [leverBases, setLeverBases] = useState<Record<string, number>>({});
   const reverifyTimerRef = useRef<number | null>(null);
   const tweenRafRef = useRef<number | null>(null);
   const verdictCutTimerRef = useRef<number | null>(null);
@@ -199,6 +219,10 @@ export const App: React.FC = () => {
 
   const applyUtterancePatch = useCallback(
     (utterance: string, patch: UtteranceProcessResponse) => {
+      if (patch.upsertedCards.some(c => c.type === 'python_waterfall' || c.id === PENDING_FINANCE)) {
+        auditVersion.current++;
+        setLeverBases({});
+      }
       setLastSpokenText(utterance);
       if (patch.interactionId) {
         setPreviousInteractionId(patch.interactionId);
@@ -326,6 +350,8 @@ export const App: React.FC = () => {
     setAutoWaitMs(null);
     stopMic();
     window.history.pushState({}, '', '/');
+    auditVersion.current++;
+    setLeverBases({});
     const blank = createBlankBoard();
     setBoard(blank);
     boardRef.current = blank;
@@ -351,7 +377,9 @@ export const App: React.FC = () => {
     const total = DEMO_FILM_CUES.length;
 
     if (startIdx >= total || boardRef.current.cards.length === 0) {
-      const blank = createBlankBoard();
+      auditVersion.current++;
+    setLeverBases({});
+    const blank = createBlankBoard();
       setBoard(blank);
       boardRef.current = blank;
       setLiveParams({});
@@ -410,75 +438,63 @@ export const App: React.FC = () => {
     }
   }, [currentStepIndex, isAutoPlaying, processSpokenUtterance]);
 
-  const handleSliderChange = useCallback((key: string, value: number) => {
-    setLiveParams((prev) => {
-      const next = { ...prev, [key]: value };
-
-      if (reverifyTimerRef.current) {
-        window.clearTimeout(reverifyTimerRef.current);
-      }
-      reverifyTimerRef.current = window.setTimeout(async () => {
-        const wfCard = boardRef.current.cards.find((c) => c.type === 'python_waterfall');
-        if (!wfCard) return;
-        try {
-          const res = await fetch('/api/reverify-python', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ waterfall: wfCard.data, parameters: next }),
-          });
-          if (res.ok) {
-            const audit = await res.json();
-            setBoard((curr) => ({
-              ...curr,
-              cards: curr.cards.map((c) =>
-                c.type === 'python_waterfall'
-                  ? {
-                      ...c,
-                      updatedAt: new Date().toISOString(),
-                      data: {
-                        ...(c.data as PythonWaterfallData),
-                        steps: audit.steps,
-                        netResult: audit.netResult,
-                        breakEvenValue: audit.breakEvenValue,
-                        pythonVerification: audit.proof,
-                      },
-                    }
-                  : c.type === 'voice_sandbox'
-                    ? {
-                        ...c,
-                        data: {
-                          ...(c.data as VoiceSandboxData),
-                          parameters: (c.data as VoiceSandboxData).parameters.map((p) =>
-                            next[p.key] !== undefined ? { ...p, value: next[p.key] } : p
-                          ),
-                        },
-                      }
-                    : c
-              ),
-            }));
-          }
-        } catch {
-          // keep client math synced
-        }
-      }, 420);
-
-      return next;
-    });
+  const applyParams = useCallback((updates: Record<string, number>) => {
+    if (tweenRafRef.current) cancelAnimationFrame(tweenRafRef.current);
+    const next = { ...liveParamsRef.current, ...updates };
+    liveParamsRef.current = next;
+    setLiveParams(next);
+    const version = ++auditVersion.current;
+    if (reverifyTimerRef.current) window.clearTimeout(reverifyTimerRef.current);
+    reverifyTimerRef.current = window.setTimeout(async () => {
+      try {
+        const cards = await auditScenario(boardRef.current, next);
+        if (version !== auditVersion.current) return;
+        const byType = new Map(cards.filter(c => c.type === 'voice_sandbox' || c.type === 'python_waterfall').map(c => [c.type as string,c]));
+        setBoard(current => ({ ...current, cards: current.cards.map(c => byType.get(c.type) || c) }));
+      } catch { if (version === auditVersion.current) setNotice('Could not verify the updated scenario.'); }
+    }, 220);
   }, []);
-
-  const handleApplyPreset = useCallback(
-    (presetValues: Record<string, number>) => {
-      animateParamsSmoothly(presetValues);
-      window.setTimeout(() => {
-        const [firstKey, firstVal] = Object.entries(presetValues)[0] || [];
-        if (firstKey !== undefined) {
-          handleSliderChange(firstKey, firstVal);
-        }
-      }, 950);
-    },
-    [animateParamsSmoothly, handleSliderChange]
-  );
-
+  const handleSliderChange = useCallback((key: string, value: number) => {
+    setLeverBases({});
+    setBoard(current => ({ ...current, scenarioName: undefined }));
+    applyParams({ [key]: value });
+  }, [applyParams]);
+  const handleApplyPreset = useCallback((values: Record<string, number>) => {
+    setLeverBases({});
+    setBoard(current => ({ ...current, scenarioName: undefined }));
+    applyParams(values);
+  }, [applyParams]);
+  const chooseScenario = (name: string, values: Record<string,number>) => {
+    const changes = Object.fromEntries(Object.entries(values).filter(([key,value]) => Object.hasOwn(liveParams,key) && Number.isFinite(value)));
+    if (!Object.keys(changes).length) return;
+    setLeverBases({});
+    setBoard(current => ({ ...current, scenarioName: name }));
+    applyParams(changes);
+  };
+  const threshold = waterfallData && evaluateUnroundedFormula(waterfallData.breakEvenExpr, liveParams, waterfallData.breakEvenValue);
+  const proofParams = waterfallData?.pythonVerification.parameters;
+  const impact: ScenarioImpact | undefined = sandboxData && waterfallData && Number.isFinite(threshold) ? {
+    currency: waterfallData.currency, net: liveNetPnl, threshold: Math.max(0,Math.ceil(threshold!)), thresholdLabel: waterfallData.breakEvenLabel,
+    unit: waterfallData.breakEvenUnit, selected: board.scenarioName,
+    verified: Boolean(proofParams && Object.keys(proofParams).length === Object.keys(liveParams).length && Object.entries(proofParams).every(([k,v])=>liveParams[k] === v)),
+  } : undefined;
+  const controls = [
+    { token: /^(?:quantity|cups|units_sold|tickets_sold|prints_sold|sales_volume)$/, label: 'Model 10 extra sales', target: (v: number) => v + 10 },
+    { token: /^(?:price|unit_price|selling_price|ticket_price|price_per_unit)$/, label: `Raise unit price by ${impact?.currency || '$'}1`, target: (v: number) => v + 1 },
+    { token: /^(?:fixed_costs?|daily_rent)$/, label: 'Model a 10% cost reduction', target: (v: number) => roundAmount(v * 0.9) },
+  ];
+  const levers = sandboxData && impact ? controls.flatMap(control => {
+    const p = sandboxData.parameters.find(param => control.token.test(param.key));
+    if (!p || !Number.isFinite(liveParams[p.key])) return [];
+    const active = Object.hasOwn(leverBases, p.key);
+    const target = active ? leverBases[p.key] : control.target(liveParams[p.key]);
+    const change = roundAmount(evaluateFormula(sandboxData.primaryMetric.expr, { ...liveParams, [p.key]: target }) - impact.net);
+    return [{ key: p.key, label: control.label, change, active, apply: () => {
+      setLeverBases(current => { const next = { ...current }; if (active) delete next[p.key]; else next[p.key] = liveParams[p.key]; return next; });
+      applyParams({ [p.key]: target });
+    } }];
+  }) : [];
+  const comparisonProps = { impact, liveParams, primaryExpr: sandboxData?.primaryMetric.expr, onSelect: chooseScenario, onInspect: () => setActiveScene('audit') };
   const handleResetSandbox = useCallback(() => {
     if (!sandboxData) return;
     const base = Object.fromEntries(sandboxData.parameters.map((p) => [p.key, p.baselineValue]));
@@ -522,6 +538,11 @@ export const App: React.FC = () => {
       frozenAt: new Date().toISOString(),
     };
     try {
+      const present = liveParamsRef.current;
+      if (waterfallData && Object.keys(present).length && (!waterfallData.pythonVerification.parameters ||
+        Object.entries(present).some(([key,value]) => waterfallData.pythonVerification.parameters?.[key] !== value))) {
+        payload.cards = await auditScenario(payload,present);
+      }
       const res = await fetch('/api/boards/freeze', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -540,7 +561,7 @@ export const App: React.FC = () => {
     } catch {
       setNotice('Could not save this board. Please try sharing again.');
     }
-  }, [board, stopMic]);
+  }, [board, stopMic, waterfallData]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -709,7 +730,7 @@ export const App: React.FC = () => {
               transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
               className="w-full"
             >
-              <CausalFlowCard data={causalData} />
+              <CausalFlowCard data={causalData} impact={impact} />
             </motion.div>
           ) : activeScene === 'audit' && waterfallData ? (
             <motion.section
@@ -745,7 +766,7 @@ export const App: React.FC = () => {
               transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
               className="w-full"
             >
-              <GroundedBenchmarkCard data={benchmarkData} />
+              <GroundedBenchmarkCard data={benchmarkData} {...comparisonProps} />
             </motion.div>
           ) : activeScene === 'verdict' && verdictData ? (
             <motion.div
@@ -756,7 +777,7 @@ export const App: React.FC = () => {
               transition={{ duration: 0.85, ease: [0.16, 1, 0.3, 1] }}
               className="w-full"
             >
-              <DecisionVerdictCard data={verdictData} onFreezeBoard={handleFreezeBoard} />
+              <DecisionVerdictCard data={verdictData} impact={impact} levers={levers} onFreezeBoard={handleFreezeBoard} />
             </motion.div>
           ) : (
             /* BORDERLESS PANORAMA REEL */
@@ -794,7 +815,7 @@ export const App: React.FC = () => {
                 </div>
               </div>
 
-              {causalData && <CausalFlowCard data={causalData} compact />}
+              {causalData && <CausalFlowCard data={causalData} impact={impact} compact />}
 
               {waterfallData && (
                 <section className="w-full max-w-[1320px] mx-auto px-8 sm:px-14 lg:px-20 py-16 grid grid-cols-1 lg:grid-cols-12 gap-14 items-center">
@@ -816,8 +837,8 @@ export const App: React.FC = () => {
                 </section>
               )}
 
-              {benchmarkData && <GroundedBenchmarkCard data={benchmarkData} compact />}
-              {verdictData && <DecisionVerdictCard data={verdictData} compact />}
+              {benchmarkData && <GroundedBenchmarkCard data={benchmarkData} {...comparisonProps} compact />}
+              {verdictData && <DecisionVerdictCard data={verdictData} impact={impact} levers={levers} compact />}
             </motion.div>
           )}
         </AnimatePresence>
