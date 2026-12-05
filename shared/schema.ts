@@ -232,6 +232,8 @@ export interface UtteranceProcessRequest {
   audioBase64?: string;
   audioMimeType?: string;
   previousInteractionId?: string;
+  /** True when the line comes from the built-in Demo script rather than the presenter. */
+  demo?: boolean;
 }
 
 export interface UtteranceProcessResponse {
