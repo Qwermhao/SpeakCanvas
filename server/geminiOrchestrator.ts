@@ -314,6 +314,16 @@ export async function orchestrateUtterance(
   req: UtteranceProcessRequest,
   apiKey?: string
 ): Promise<UtteranceProcessResponse> {
+  if (req.demo === true) {
+    // The Demo button plays fixed example lines. Answer them with the deterministic local engine so the
+    // walkthrough is instant and repeatable instead of waiting on model quota and search grounding.
+    const started = performance.now();
+    const local = await runLocalVerifiedSynthesis(req.boardState, req.utterance);
+    local.traces.unshift({ id: randomUUID(), stage: 'local_synthesis', model: 'Demo script',
+      detail: 'Built-in demo line answered by the local engine. Speak or open a recording to use Gemini.',
+      durationMs: Math.round(performance.now() - started), status: 'ok', timestamp: new Date().toISOString() });
+    return local;
+  }
   const sandboxCard = req.boardState.cards.find(c => c.data.type === 'voice_sandbox');
   const existingSandbox = sandboxCard?.data as VoiceSandboxData | undefined;
   const comparison = spokenComparison(req.utterance, existingSandbox);
