@@ -23,5 +23,5 @@ if [[ -n "${RUNTIME_SERVICE_ACCOUNT:-}" ]]; then
   opts+=(--service-account "$RUNTIME_SERVICE_ACCOUNT")
 fi
 gcloud run deploy "$service" --project="$project" --source=. --region="$region" \
-  --allow-unauthenticated --cpu=1 --memory=1Gi --min-instances=0 --max-instances=3 \
+  --allow-unauthenticated --cpu=2 --memory=2Gi --concurrency=4 --min-instances=0 --max-instances=3 \
   --timeout=300 --update-env-vars="$envs" "${opts[@]}" --quiet

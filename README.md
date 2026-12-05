@@ -16,7 +16,7 @@ Requires Node 22.13 or later and Python 3. Use `npm ci`, then `npm run dev`. Ope
 
 ## Speech, synthesis and verification
 
-A compatible Gemini Live model can return microphone transcripts. The server can also transcribe speech clips with a compatible Gemini audio model. Google Cloud Speech-to-Text can transcribe short clips if Vertex returns a temporary quota error. The browser and optional local Whisper recognizer provide alternatives. For local Whisper set `SPEAKCANVAS_WHISPER_PYTHON` to a Python interpreter with faster-whisper and `SPEAKCANVAS_WHISPER_MODEL` to a local model directory. No model weights or voice recordings are included.
+A compatible Gemini Live model can return microphone transcripts. The server can also transcribe speech clips with a compatible Gemini audio model. When Vertex returns a temporary quota error, Cloud Run can transcribe the same audio with a pinned English Whisper model. Google Cloud Speech-to-Text can handle overflow. The app displays the provider that recognized the actual turn. The browser and an optional local Whisper installation provide development alternatives. For local Whisper set `SPEAKCANVAS_WHISPER_PYTHON` to a Python interpreter with faster-whisper and `SPEAKCANVAS_WHISPER_MODEL` to a local model directory. No model weights or voice recordings are included.
 
 Gemini structures the transcript into cards and can request Google Search. Search evidence links come from the model's grounding response. The local fallback can extract explicit workflows and simple unit economics. It identifies itself in Trace and labels example comparisons. Model-generated arithmetic passes through a restricted expression grammar before Python evaluates it. The client can preview sliders while waiting for a new proof.
 
