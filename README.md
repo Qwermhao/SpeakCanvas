@@ -24,6 +24,14 @@ Gemini structures the transcript into cards and can request Google Search. Searc
 
 From Cloud Shell in the target project run `bash deploy-cloudrun.sh`. The script uses source deployment, creates a private Cloud Storage bucket for immutable board snapshots, and reads the service URL from Cloud Run. Configure the model IDs that the target project can access with `GEMINI_MODEL`, `GEMINI_AUDIO_MODEL` and `GEMINI_LIVE_MODEL`. Provide `RUNTIME_SERVICE_ACCOUNT` to select a runtime identity. It needs permission to invoke the selected model and create and read objects in the snapshot bucket. Source deployment requires Cloud Build and Artifact Registry permissions for the build identity. Set `GEMINI_KEY_SECRET` to the name of an existing accessible Secret Manager secret to use a Gemini Developer API key instead of Vertex AI. SQLite is used for local development when no bucket is configured.
 
+The public `/demo.mp4` route streams the full-quality film from the existing private snapshot bucket. With `SPEAKCANVAS_SNAPSHOT_BUCKET` set, upload the canonical video once:
+
+```bash
+gcloud storage cp --if-generation-match=0 --content-type=video/mp4 /path/to/full-quality.mp4 "gs://${SPEAKCANVAS_SNAPSHOT_BUCKET}/demo/print-sale-v2.mp4"
+```
+
+The create-only condition preserves existing media. The service account uses its existing bucket read permission. Local deployments and installations without the video object serve the smaller copy of the same film included in the repository.
+
 Anyone who has a shared board link can see that snapshot, including the spoken transcript. The application does not write uploaded audio to snapshot storage.
 
 ## License
