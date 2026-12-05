@@ -1,0 +1,7 @@
+[
+{"id":"m1_flow","text":"First collect the bookings, then prepare the materials, finally welcome the guests.","model":"gemini-2.5-flash-tts","voice":"Puck","fallback":"en-US-Chirp3-HD-Puck","style":"A university student organising a workshop, talking to an app on their laptop. Relaxed, natural, slightly thinking out loud. Not an announcer."},
+{"id":"m2_add","text":"Oh, and add a final step. Email the slides.","model":"gemini-2.5-flash-tts","voice":"Puck","fallback":"en-US-Chirp3-HD-Puck","style":"Casual afterthought, like remembering something mid-sentence. Natural, relaxed."},
+{"id":"m3_base","text":"We sell thirty tickets at twenty four dollars each. Each ticket costs eight dollars. Fixed costs are four hundred dollars.","model":"gemini-2.5-flash-tts","voice":"Puck","fallback":"en-US-Chirp3-HD-Puck","style":"Reading out numbers from notes to a laptop, clear and steady, natural student voice."},
+{"id":"m4_change","text":"Set ticket sales to twenty and give me a verdict.","model":"gemini-2.5-flash-tts","voice":"Puck","fallback":"en-US-Chirp3-HD-Puck","style":"Slightly worried, testing a what-if. Natural and direct."},
+{"id":"m5_venues","text":"Compare the studio at two hundred and eighty dollars in fixed costs with the hall at four hundred dollars in fixed costs.","model":"gemini-2.5-flash-tts","voice":"Puck","fallback":"en-US-Chirp3-HD-Puck","style":"Thinking of an alternative, hopeful, natural pace."}
+]
