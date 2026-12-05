@@ -138,7 +138,11 @@ video{display:block;width:100%;aspect-ratio:16/9;background:#060705}footer{margi
 const distDir = path.resolve(process.cwd(), 'dist');
 if (fs.existsSync(distDir)) {
   app.use(express.static(distDir));
-  app.get('/{*splat}', (_req, res) => {
+  app.get('/{*splat}', (req, res, next) => {
+    if (req.path.startsWith('/api/') || req.path.startsWith('/ws/')) {
+      next();
+      return;
+    }
     res.sendFile(path.join(distDir, 'index.html'));
   });
 }

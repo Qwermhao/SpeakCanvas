@@ -48,10 +48,18 @@ export async function serveDemoFilm(req: Request, res: Response): Promise<void> 
     if (upstream.status === 404) { await upstream.body?.cancel(); res.sendFile(localFilm); return; }
     if (![200,206].includes(upstream.status) || !upstream.body) { await upstream.body?.cancel(); throw new Error('Video stream unavailable'); }
     res.status(upstream.status).set({ 'Content-Type': 'video/mp4', 'Accept-Ranges': 'bytes' });
-    for (const key of ['content-length', 'content-range', 'etag', 'last-modified']) {
+    for (const key of ['content-range', 'etag', 'last-modified']) {
       const value = upstream.headers.get(key);
       if (value !== null) res.set(key, value);
     }
+    const sizeHeader = upstream.headers.get('content-length');
+    // Cloud Run serves large HTTP/1 responses using chunked transfer.
+    if (sizeHeader !== null && Number(sizeHeader) < 32 * 1024 * 1024) {
+      res.set('Content-Length', sizeHeader);
+    } else {
+      res.set('Transfer-Encoding', 'chunked');
+    }
+    res.flushHeaders();
     await pipeline(Readable.fromWeb(upstream.body as unknown as NodeReadableStream<Uint8Array>), res, { signal: controller.signal });
   } catch {
     if (!controller.signal.aborted && !res.destroyed) {
