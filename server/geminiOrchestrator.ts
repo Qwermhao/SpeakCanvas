@@ -15,6 +15,7 @@ import type {
 } from '../shared/schema';
 import { detectVoiceSliderMutation, runLocalVerifiedSynthesis } from './localSemanticEngine';
 import { runParametricFinancialAudit } from './pythonSandbox';
+import { awaitingFinancialInputs, financeTurns, missingVolume, unconfirmedFinancialInputs } from './financialEvidence';
 
 function requestStatus(error: unknown) {
   return typeof error === 'object' && error !== null && 'status' in error ? Number(error.status) || 0 : 0;
@@ -111,13 +112,14 @@ const BENTO_SYNTHESIS_SCHEMA = {
               key: { type: 'string' },
               label: { type: 'string' },
               unit: { type: 'string' },
+              sourceQuote: { type: 'string', description: 'Exact transcript phrase explicitly tying this input to its numeric value.' },
               prefix: { type: 'string' },
               min: { type: 'number' },
               max: { type: 'number' },
               step: { type: 'number' },
               value: { type: 'number' },
             },
-            required: ['key', 'label', 'unit', 'min', 'max', 'step', 'value'],
+            required: ['key', 'label', 'unit', 'min', 'max', 'step', 'value', 'sourceQuote'],
           },
         },
         steps: {
@@ -309,6 +311,8 @@ export async function orchestrateUtterance(
   req: UtteranceProcessRequest,
   apiKey?: string
 ): Promise<UtteranceProcessResponse> {
+  const evidence = financeTurns(req);
+  if (missingVolume(evidence)) return awaitingFinancialInputs(evidence, ['the quantity sold']);
   const ai = configuredSpeechClient(apiKey);
   const existingSandbox = req.boardState.cards.find((c) => c.type === 'voice_sandbox')?.data as
     | VoiceSandboxData
@@ -321,7 +325,8 @@ export async function orchestrateUtterance(
   if (directSlider && existingSandbox && !asksNewResearch) {
     return runLocalVerifiedSynthesis(req.boardState, req.utterance);
   }
-  if (!ai) return runLocalVerifiedSynthesis(req.boardState, req.utterance);
+  const scopedBoard = { ...req.boardState, transcript: req.boardState.transcript.filter(t => evidence.slice(0, -1).includes(t.text)) };
+  if (!ai) return runLocalVerifiedSynthesis(scopedBoard, req.utterance);
 
   const t0 = performance.now();
   const now = new Date().toISOString();
@@ -357,6 +362,7 @@ Rules:
 2. NEVER output raw SVG or x,y coordinates. Drive the 5 structured Bento card schemas cleanly.
 3. If the user explains a problem, workflow, architecture, or why something loses/makes money, emit causalFlow with the actual spoken steps and edges. Keep all existing steps when appending a step.
 4. If the user mentions numbers, unit economics, pricing, taxes (like 9% Singapore GST), rent, costs, or ROI:
+   - Include a baseline value only if the presenter explicitly stated the number and its role in the current model; quote the relevant words in sourceQuote. Never supply sample quantities or charge rates. Keep every business amount in a named input, not a formula constant.
    - Emit financialModel with clean snake_case parameter keys (e.g. cups, price, cogs, daily_rent, gst_rate, shift_fixed).
    - Write exact arithmetic formulas in steps[].formulaExpr using ONLY parameter keys, +, -, *, /, parentheses, ceil(), floor(), round(), min(), max().
    - Keep waterfall steps concise (5 to 6 bars max) ending with kind="total".
@@ -386,6 +392,10 @@ Rules:
     const hydrogenMs = Math.round(performance.now() - hydrogenStart);
 
     const plan = JSON.parse(interaction.text || '{}');
+    if (plan.financialModel?.shouldEmit) {
+      const missing = unconfirmedFinancialInputs(plan.financialModel, evidence);
+      if (missing.length) return awaitingFinancialInputs(evidence, missing);
+    }
     traces.push({
       id: randomUUID(),
       stage: 'hydrogen_bento',
@@ -665,7 +675,7 @@ Rules:
     }
 
     if (upsertedCards.length === 0) {
-      return runLocalVerifiedSynthesis(req.boardState, req.utterance);
+      return runLocalVerifiedSynthesis(scopedBoard, req.utterance);
     }
 
     return {
@@ -678,7 +688,7 @@ Rules:
       traces,
     };
   } catch (err) {
-    const fallbackRes = await runLocalVerifiedSynthesis(req.boardState, req.utterance);
+    const fallbackRes = await runLocalVerifiedSynthesis(scopedBoard, req.utterance);
     fallbackRes.traces.unshift({
       id: randomUUID(),
       stage: 'hydrogen_bento',

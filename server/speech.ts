@@ -46,33 +46,42 @@ async function transcribeWithCloudSpeech(pcm: Buffer) {
   return { text, engine: 'Google Cloud Speech-to-Text' };
 }
 
+export function preferLocalSpeech() {
+  return localSpeechConfigured() && !process.env.K_SERVICE;
+}
+
+async function transcribeWithWhisper(pcm: Buffer) {
+  if (localBusy) throw new Error('The speech recognizer is busy. Try again in a moment.');
+  localBusy = true;
+  try {
+    const text = await new Promise<string>((resolve, reject) => {
+      const child = execFile(process.env.SPEAKCANVAS_WHISPER_PYTHON!,
+        [whisperScript, process.env.SPEAKCANVAS_WHISPER_MODEL!],
+        { timeout: 120000, maxBuffer: 1024 * 1024, env: { ...process.env, HF_HUB_OFFLINE: '1' } },
+        (error, stdout) => {
+          if (error) return reject(new Error('The local speech recognizer could not process this recording.'));
+          try { resolve(String(JSON.parse(stdout).text || '').trim()); }
+          catch { reject(new Error('The local speech recognizer returned an unreadable result.')); }
+        });
+      child.stdin?.on('error', () => {});
+      child.stdin?.end(pcm);
+    });
+    return { text, engine: 'Whisper' };
+  } finally {
+    localBusy = false;
+  }
+}
+
 export async function transcribePcm(pcm: Buffer, headerKey?: string) {
   if (!Buffer.isBuffer(pcm) || pcm.length < 640 || pcm.length % 2 || pcm.length > MAX_BYTES) {
     throw new Error('Use a mono recording between 0.02 and 45 seconds.');
   }
-  if (localSpeechConfigured()) {
-    if (localBusy) throw new Error('The speech recognizer is busy. Try again in a moment.');
-    localBusy = true;
-    try {
-      const text = await new Promise<string>((resolve, reject) => {
-        const child = execFile(process.env.SPEAKCANVAS_WHISPER_PYTHON!,
-          [whisperScript, process.env.SPEAKCANVAS_WHISPER_MODEL!],
-          { timeout: 120000, maxBuffer: 1024 * 1024, env: { ...process.env, HF_HUB_OFFLINE: '1' } },
-          (error, stdout) => {
-            if (error) return reject(new Error('The local speech recognizer could not process this recording.'));
-            try { resolve(String(JSON.parse(stdout).text || '').trim()); }
-            catch { reject(new Error('The local speech recognizer returned an unreadable result.')); }
-          });
-        child.stdin?.on('error', () => {});
-        child.stdin?.end(pcm);
-      });
-      return { text, engine: 'Whisper' };
-    } finally {
-      localBusy = false;
-    }
-  }
+  if (preferLocalSpeech()) return transcribeWithWhisper(pcm);
   const ai = configuredSpeechClient(headerKey);
-  if (!ai) throw new Error('Audio import needs a configured speech service.');
+  if (!ai) {
+    if (localSpeechConfigured()) return transcribeWithWhisper(pcm);
+    throw new Error('Audio import needs a configured speech service.');
+  }
   const model = process.env.GEMINI_AUDIO_MODEL || process.env.GEMINI_MODEL || 'gemini-4-hydrogen';
   try {
     const response = await ai.models.generateContent({
@@ -86,6 +95,10 @@ export async function transcribePcm(pcm: Buffer, headerKey?: string) {
     const status = error && typeof error === 'object' && 'status' in error ? Number(error.status) : 0;
     const hosted = Boolean(process.env.K_SERVICE) || process.env.GOOGLE_GENAI_USE_VERTEXAI?.toLowerCase() === 'true';
     if (!hosted || ![429, 503].includes(status)) throw error;
+    if (localSpeechConfigured() && !localBusy) {
+      try { return await transcribeWithWhisper(pcm); }
+      catch { /* Fall through to the hosted recognizer if the CPU worker is unavailable. */ }
+    }
     return transcribeWithCloudSpeech(pcm);
   }
 }

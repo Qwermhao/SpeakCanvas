@@ -2,7 +2,7 @@ import type http from 'node:http';
 import { Modality, type Session } from '@google/genai';
 import { WebSocketServer, WebSocket } from 'ws';
 import { configuredSpeechClient } from './geminiClient';
-import { localSpeechConfigured } from './speech';
+import { localSpeechConfigured, preferLocalSpeech } from './speech';
 
 export function attachLiveRelay(server: http.Server) {
   const wss = new WebSocketServer({ noServer: true, maxPayload: 128 * 1024 });
@@ -35,7 +35,7 @@ export function attachLiveRelay(server: http.Server) {
           initialized = true;
           const ai = configuredSpeechClient(typeof msg.apiKey === 'string' ? msg.apiKey : undefined);
           hasClient = Boolean(ai);
-          if (localSpeechConfigured() || !ai) return fallback();
+          if (preferLocalSpeech() || !ai) return fallback();
           const model = process.env.GEMINI_LIVE_MODEL || 'gemini-4-live';
           session = await ai.live.connect({
             model,

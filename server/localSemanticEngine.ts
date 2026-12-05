@@ -91,7 +91,7 @@ const smallNumbers: Record<string, number> = {
 const numberWord = '(?:' + Object.keys(smallNumbers).concat('hundred', 'thousand').join('|') + ')';
 const spokenNumbers = new RegExp('\\b' + numberWord + '(?:[\\s-]+(?:and\\s+)?' + numberWord + ')*\\b', 'gi');
 
-function normalizeNumbers(text: string) {
+export function normalizeNumbers(text: string) {
   return text.toLowerCase().replace(/(\d),(\d{3})\b/g, '$1$2').replace(spokenNumbers, matched => {
     let total = 0;
     let part = 0;
