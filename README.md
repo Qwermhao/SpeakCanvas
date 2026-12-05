@@ -4,11 +4,11 @@ SpeakCanvas turns a spoken explanation into a workflow or a decision model. Star
 
 [Open SpeakCanvas on Google Cloud Run](https://speakcanvas-1001667344643.asia-southeast1.run.app)
 
-[Watch the narrated 2:25 demonstration](https://speakcanvas-1001667344643.asia-southeast1.run.app/demo)
+[Watch the campus art print sale demonstration](https://speakcanvas-1001667344643.asia-southeast1.run.app/demo)
 
 ## Try it
 
-Allow the microphone in Chrome on HTTPS or localhost. For example, describe how you collect film submissions, schedule screenings and notify volunteers. Add a step in a second turn. For a financial model, state the ticket quantity, price, cost per ticket and fixed costs. The Trace panel identifies which engine produced each change. You can also select a short audio recording.
+Allow the microphone in Chrome on HTTPS or localhost. For example, describe how you collect print orders, produce the artwork and pack it for collection. Add a step in a second turn. For a financial model, state the print quantity, selling price, cost per print and fixed costs. Compare two explicitly quoted venues, then change your expected sales. The Trace panel identifies which engine produced each change. You can also select a short audio recording.
 
 ## Run locally
 
