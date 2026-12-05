@@ -113,6 +113,20 @@ app.get('/api/boards/:slug', async (req, res) => {
   res.json(board);
 });
 
+// Browsers can stream or seek the public demonstration without signing in.
+app.get('/demo.mp4', (_req, res) => {
+  res.sendFile(path.resolve('SpeakCanvas-Demo.mp4'));
+});
+app.get(['/demo', '/demo/'], (_req, res) => {
+  res.type('html').send(`<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SpeakCanvas · Live demonstration</title>
+<style>body{margin:0;background:#10100e;color:#eee9df;font:16px system-ui}main{max-width:1100px;margin:auto;padding:clamp(20px,5vw,64px)}video{width:100%;aspect-ratio:16/9;background:#050505}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}h1{font:clamp(23px,4vw,44px) Georgia,serif;margin:0}a{color:inherit}</style>
+<main><header><h1>SpeakCanvas</h1><a href="/">Try the canvas</a></header>
+<video controls playsinline preload="metadata" src="/demo.mp4" aria-label="SpeakCanvas narrated demonstration"></video>
+<p>Campus art print sale · Real voice commands, scenario comparison and Python-verified decisions</p></main></html>`);
+});
+
 // Serve built SPA in production / Cloud Run
 const distDir = path.resolve(process.cwd(), 'dist');
 if (fs.existsSync(distDir)) {

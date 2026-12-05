@@ -1,3 +1,4 @@
+import { spokenComparison } from './spokenScenarios';
 import { randomUUID } from 'node:crypto';
 import { configuredSpeechClient } from './geminiClient';
 import { GoogleGenAI } from '@google/genai';
@@ -22,6 +23,7 @@ function requestStatus(error: unknown) {
 }
 
 const textModel = process.env.GEMINI_MODEL || 'gemini-4-hydrogen';
+const alternateTextModel = process.env.GEMINI_FALLBACK_MODEL || 'gemini-3.5-flash';
 
 const BENTO_SYNTHESIS_SCHEMA = {
   type: 'object',
@@ -244,6 +246,7 @@ const BENCHMARK_TABLE_SCHEMA = {
 
 async function runSearchGroundedBenchmark(
   ai: GoogleGenAI,
+  plannerModel: string,
   query: string,
   title: string,
   subtitle: string,
@@ -252,7 +255,7 @@ async function runSearchGroundedBenchmark(
   const start = performance.now();
 
   const searchInteraction = await ai.models.generateContent({
-    model: textModel,
+    model: plannerModel,
     contents: `Query: ${query}\nSpoken context: ${utteranceContext}`,
     config: {
       systemInstruction: 'Use Google Search to find relevant comparable prices. Identify geography, units and dates. Report missing evidence explicitly.',
@@ -267,7 +270,7 @@ async function runSearchGroundedBenchmark(
     citations.push({ url, domain, title: chunk.web?.title || domain });
   }
   const structuredTable = await ai.models.generateContent({
-    model: textModel,
+    model: plannerModel,
     contents: `Structure the following findings into a concise comparison table. Keep missing figures as unknown.\n${searchInteraction.text || ''}`,
     config: { responseMimeType: 'application/json', responseJsonSchema: BENCHMARK_TABLE_SCHEMA },
   });
@@ -311,12 +314,13 @@ export async function orchestrateUtterance(
   req: UtteranceProcessRequest,
   apiKey?: string
 ): Promise<UtteranceProcessResponse> {
+  const sandboxCard = req.boardState.cards.find(c => c.data.type === 'voice_sandbox');
+  const existingSandbox = sandboxCard?.data as VoiceSandboxData | undefined;
+  const comparison = spokenComparison(req.utterance, existingSandbox);
+  if (comparison) return comparison;
   const evidence = financeTurns(req);
   if (missingVolume(evidence)) return awaitingFinancialInputs(evidence, ['the quantity sold']);
   const ai = configuredSpeechClient(apiKey);
-  const existingSandbox = req.boardState.cards.find((c) => c.type === 'voice_sandbox')?.data as
-    | VoiceSandboxData
-    | undefined;
 
   // Ultra-fast path (<35ms): if user spoke an unambiguous slider adjustment and didn't ask for new benchmark/causal cards,
   // apply immediately & verify with Python 3.14!
@@ -331,6 +335,7 @@ export async function orchestrateUtterance(
   const t0 = performance.now();
   const now = new Date().toISOString();
   const traces: TelemetryTrace[] = [];
+  let plannerModel = textModel;
 
   try {
 
@@ -356,7 +361,7 @@ export async function orchestrateUtterance(
     if (req.audioBase64 && req.audioMimeType) {
       parts.push({ inlineData: { mimeType: req.audioMimeType, data: req.audioBase64 } });
     }
-    const systemPrompt = `You are SpeakCanvas (DrawLah!), a real-time voice-to-Bento visual thinking & financial verification engine powered by Gemini 4 Hydrogen.
+    const systemPrompt = `You are SpeakCanvas (DrawLah!), a real-time voice-to-Bento visual thinking & financial verification engine using spoken input.
 Rules:
 1. ALWAYS respond in crisp, minimal, executive English. Keep all labels, titles, and bullets short and scannable.
 2. NEVER output raw SVG or x,y coordinates. Drive the 5 structured Bento card schemas cleanly.
@@ -372,8 +377,8 @@ Rules:
 7. Emit decisionVerdict when a scenario flips profitable or wraps up.`;
 
     const hydrogenStart = performance.now();
-    const generatePlan = () => ai.models.generateContent({
-      model: textModel,
+    const generatePlan = (model: string) => ai.models.generateContent({
+      model,
       contents: [{ role: 'user', parts }],
       config: {
         systemInstruction: `${systemPrompt}\nReturn one JSON object matching this contract. Omit irrelevant sections or set their shouldEmit or shouldSearch flags to false.\n${JSON.stringify(BENTO_SYNTHESIS_SCHEMA)}`,
@@ -383,11 +388,15 @@ Rules:
     });
     let interaction;
     try {
-      interaction = await generatePlan();
+      interaction = await generatePlan(plannerModel);
     } catch (error) {
       if (![429, 503].includes(requestStatus(error))) throw error;
-      await new Promise(resolve => setTimeout(resolve, 1100 + Math.random() * 400));
-      interaction = await generatePlan();
+      if (alternateTextModel === plannerModel) throw error;
+      traces.push({ id: randomUUID(), timestamp: now, stage: 'hydrogen_bento', model: plannerModel,
+        detail: `HTTP ${requestStatus(error)}. Retried planning with ${alternateTextModel}.`,
+        durationMs: Math.round(performance.now() - hydrogenStart), status: 'fallback' });
+      plannerModel = alternateTextModel;
+      interaction = await generatePlan(plannerModel);
     }
     const hydrogenMs = Math.round(performance.now() - hydrogenStart);
 
@@ -399,7 +408,7 @@ Rules:
     traces.push({
       id: randomUUID(),
       stage: 'hydrogen_bento',
-      model: textModel,
+      model: plannerModel,
       detail: `Structured Bento synthesis (${interaction.responseId?.slice(0, 10) || 'live'})`,
       durationMs: hydrogenMs,
       status: 'ok',
@@ -427,7 +436,7 @@ Rules:
         order: 1,
         updatedAt: now,
         latencyMs: hydrogenMs,
-        modelBadge: 'Gemini 4 Hydrogen',
+        modelBadge: plannerModel,
         data: causalData,
       });
     }
@@ -525,7 +534,7 @@ Rules:
           order: 2,
           updatedAt: now,
           latencyMs: audit.proof.durationMs,
-          modelBadge: `${textModel} + ${audit.proof.runtime}`,
+          modelBadge: `${plannerModel} + ${audit.proof.runtime}`,
           data: waterfallData,
         },
         {
@@ -573,7 +582,7 @@ Rules:
         order: 3,
         updatedAt: now,
         latencyMs: hydrogenMs,
-        modelBadge: 'Gemini 4 Voice Slider',
+        modelBadge: `${plannerModel} · Voice update`,
         data: {
           ...existingSandbox,
           parameters: updatedParams,
@@ -621,7 +630,7 @@ Rules:
     // 3. Real Google Search Grounding Benchmark Table
     if (plan.groundingRequest?.shouldSearch && plan.groundingRequest.searchQuery) {
       const grounded = await runSearchGroundedBenchmark(
-        ai,
+        ai, plannerModel,
         plan.groundingRequest.searchQuery,
         plan.groundingRequest.benchmarkTitle || 'Live Market Benchmarks',
         plan.groundingRequest.benchmarkSubtitle || '',
@@ -640,7 +649,7 @@ Rules:
       traces.push({
         id: randomUUID(),
         stage: 'search_grounding',
-        model: `${textModel} · Google Search`,
+        model: `${plannerModel} · Google Search`,
         detail: `Search query "${plan.groundingRequest.searchQuery}" (${grounded.data.citations.length} sources)`,
         durationMs: grounded.durationMs,
         status: 'ok',
@@ -669,13 +678,17 @@ Rules:
         order: 5,
         updatedAt: now,
         latencyMs: hydrogenMs,
-        modelBadge: 'Gemini 4 Verdict',
+        modelBadge: `${plannerModel} · Verdict`,
         data: verdictData,
       });
     }
 
     if (upsertedCards.length === 0) {
-      return runLocalVerifiedSynthesis(scopedBoard, req.utterance);
+      const local = await runLocalVerifiedSynthesis(scopedBoard, req.utterance);
+      local.traces.unshift(...traces, { id: randomUUID(), stage: 'local_synthesis', model: 'Local fallback',
+        detail: 'The model returned no usable cards. Applied local synthesis.',
+        durationMs: Math.round(performance.now() - t0), status: 'fallback', timestamp: now });
+      return local;
     }
 
     return {
@@ -689,11 +702,11 @@ Rules:
     };
   } catch (err) {
     const fallbackRes = await runLocalVerifiedSynthesis(scopedBoard, req.utterance);
-    fallbackRes.traces.unshift({
+    fallbackRes.traces.unshift(...traces, {
       id: randomUUID(),
       stage: 'hydrogen_bento',
       model: 'Local fallback',
-      detail: requestStatus(err) ? `Model returned HTTP ${requestStatus(err)}. Used local synthesis.` : 'Model output could not be applied. Used local synthesis.',
+      detail: requestStatus(err) ? `${plannerModel} returned HTTP ${requestStatus(err)}. Used local synthesis.` : `${plannerModel} output could not be applied. Used local synthesis.`,
       durationMs: Math.round(performance.now() - t0),
       status: 'fallback',
       timestamp: now,
