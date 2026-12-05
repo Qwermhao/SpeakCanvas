@@ -1,3 +1,5 @@
+export const PENDING_FINANCE = 'card-financial-inputs-pending';
+
 export type BentoCardType =
   | 'causal_flow'
   | 'python_waterfall'
