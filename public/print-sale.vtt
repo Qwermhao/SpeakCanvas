@@ -1,0 +1,145 @@
+WEBVTT
+
+00:00.480 --> 00:05.186
+I’m deciding whether to print posters for a campus
+
+00:05.186 --> 00:08.323
+art sale. Sixty orders sounds safe.
+
+00:08.323 --> 00:11.983
+But if twenty people change their minds,
+
+00:11.983 --> 00:15.120
+do we still go to print?
+
+00:16.070 --> 00:17.937
+First collect the print orders,
+
+00:17.937 --> 00:20.550
+then send the designs to the printer,
+
+00:20.550 --> 00:22.790
+finally pack the prints for pickup.
+
+00:24.278 --> 00:26.612
+The orders go in at one end,
+
+00:26.612 --> 00:29.612
+and the printed packs come out at the other.
+
+00:29.612 --> 00:31.612
+Let’s see it as a map.
+
+00:31.612 --> 00:34.278
+Actually, I forgot how people find their orders.
+
+00:35.237 --> 00:36.917
+Add a final step:
+
+00:36.917 --> 00:38.597
+email the pickup details.
+
+00:40.070 --> 00:41.567
+There’s our fourth handoff.
+
+00:41.567 --> 00:44.187
+This take uses Whisper for the microphone.
+
+00:44.187 --> 00:46.433
+On the public Cloud Run build,
+
+00:46.433 --> 00:49.801
+Gemini 4 Hydrogen transcribes speech into the words the
+
+00:49.801 --> 00:50.550
+canvas uses.
+
+00:51.528 --> 00:54.280
+We sell sixty prints at eighteen dollars each.
+
+00:54.280 --> 00:57.376
+Each print costs six dollars and fixed costs are
+
+00:57.376 --> 00:58.408
+six hundred dollars.
+
+00:59.903 --> 01:02.837
+Sixty prints bring in a thousand and eighty dollars.
+
+01:02.837 --> 01:04.792
+Printing costs three hundred and sixty.
+
+01:04.792 --> 01:06.748
+The fixed bill is six hundred.
+
+01:06.748 --> 01:08.703
+That leaves a hundred and twenty.
+
+01:09.653 --> 01:13.253
+Compare the Atrium at four hundred dollars in fixed
+
+01:13.253 --> 01:16.853
+costs with the Gallery at six hundred dollars in
+
+01:16.853 --> 01:17.653
+fixed costs.
+
+01:19.153 --> 01:21.925
+The Atrium saves two hundred dollars on the room.
+
+01:21.925 --> 01:24.697
+I’ll keep the Gallery for now and test the
+
+01:24.697 --> 01:25.313
+risk there.
+
+01:26.278 --> 01:29.473
+I can open the audit to check the numbers.
+
+01:29.473 --> 01:32.668
+Each print contributes twelve dollars after its own cost.
+
+01:32.668 --> 01:35.863
+We need fifty orders to cover the fixed bill.
+
+01:35.863 --> 01:37.638
+Let’s see what forty does.
+
+01:38.612 --> 01:41.420
+Set print sales to forty and give me a
+
+01:41.420 --> 01:41.732
+verdict.
+
+01:43.237 --> 01:46.717
+Forty orders leaves us a hundred and twenty dollars
+
+01:46.717 --> 01:49.810
+short. Losing those twenty sales flipped the decision.
+
+01:49.810 --> 01:52.517
+I can try a recovery right here.
+
+01:53.487 --> 01:55.910
+Ten more sales gets us back to fifty.
+
+01:55.910 --> 01:58.030
+Now we can cover the printer’s bill,
+
+01:58.030 --> 02:00.755
+exactly. I’d ask for deposits on those ten prints
+
+02:00.755 --> 02:01.967
+before approving the run.
+
+02:02.945 --> 02:05.380
+I’ll share this version with the committee.
+
+02:05.380 --> 02:07.119
+They can see the workflow,
+
+02:07.119 --> 02:10.249
+our assumptions, and exactly why I’m asking for ten
+
+02:10.249 --> 02:10.945
+more orders.
