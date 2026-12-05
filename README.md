@@ -4,11 +4,11 @@ SpeakCanvas turns a spoken explanation into a workflow or a decision model. Star
 
 [Open SpeakCanvas on Google Cloud Run](https://speakcanvas-1001667344643.asia-southeast1.run.app)
 
-[Watch the campus art print sale demonstration](https://speakcanvas-1001667344643.asia-southeast1.run.app/demo)
+[Watch the Saturday workshop demonstration (2:05)](https://speakcanvas-1001667344643.asia-southeast1.run.app/demo)
 
 ## Try it
 
-Allow the microphone in Chrome on HTTPS or localhost. For example, describe how you collect print orders, produce the artwork and pack it for collection. Add a step in a second turn. For a financial model, state the print quantity, selling price, cost per print and fixed costs. Compare two explicitly quoted venues, then change your expected sales. The Trace panel identifies which engine produced each change. You can also select a short audio recording.
+Allow the microphone in Chrome on HTTPS or localhost. For example, describe how you collect bookings, prepare workshop materials and welcome guests. Add another step aloud. To check the budget, say that you expect to sell 30 tickets at $24 each, with $8 in cost per ticket and $400 in fixed costs. Reduce sales to 20 tickets, then compare a $280 studio with a $400 hall. The Trace panel identifies which engine produced each change. You can also select a short audio recording.
 
 ## Run locally
 
@@ -24,7 +24,7 @@ Gemini structures the transcript into cards and can request Google Search. Searc
 
 From Cloud Shell in the target project run `bash deploy-cloudrun.sh`. The script uses source deployment, creates a private Cloud Storage bucket for immutable board snapshots, and reads the service URL from Cloud Run. Configure the model IDs that the target project can access with `GEMINI_MODEL`, `GEMINI_AUDIO_MODEL` and `GEMINI_LIVE_MODEL`. Provide `RUNTIME_SERVICE_ACCOUNT` to select a runtime identity. It needs permission to invoke the selected model and create and read objects in the snapshot bucket. Source deployment requires Cloud Build and Artifact Registry permissions for the build identity. Set `GEMINI_KEY_SECRET` to the name of an existing accessible Secret Manager secret to use a Gemini Developer API key instead of Vertex AI. SQLite is used for local development when no bucket is configured.
 
-The public `/demo.mp4` route streams the full-quality film from the existing private snapshot bucket. With `SPEAKCANVAS_SNAPSHOT_BUCKET` set, upload the canonical video once:
+The public `/demo.mp4` route streams the full-quality Saturday workshop film from the existing private snapshot bucket. Its object key is retained across film releases. With `SPEAKCANVAS_SNAPSHOT_BUCKET` set, upload the canonical video once:
 
 ```bash
 gcloud storage cp --if-generation-match=0 --content-type=video/mp4 /path/to/full-quality.mp4 "gs://${SPEAKCANVAS_SNAPSHOT_BUCKET}/demo/print-sale-v2.mp4"
