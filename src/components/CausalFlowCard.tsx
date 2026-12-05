@@ -1,10 +1,12 @@
 import React, { useId, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { computeCausalLayout } from '../../shared/dagLayout';
+import { ScenarioImpactStrip, type ScenarioImpact } from './ScenarioImpact';
 import type { CausalFlowData } from '../../shared/schema';
 
 interface Props {
   data: CausalFlowData;
+  impact?: ScenarioImpact;
   compact?: boolean;
 }
 
@@ -65,7 +67,7 @@ function RelationshipMap({ data }: { data: CausalFlowData }) {
   );
 }
 
-export const CausalFlowCard: React.FC<Props> = ({ data, compact = false }) => {
+export const CausalFlowCard: React.FC<Props> = ({ data, impact, compact = false }) => {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const nodes = data.nodes;
   const [mode, setMode] = useState<'Steps' | 'Map'>('Steps');
@@ -90,6 +92,7 @@ export const CausalFlowCard: React.FC<Props> = ({ data, compact = false }) => {
           <h2 className="font-cinema text-4xl sm:text-5xl lg:text-[64px] font-normal tracking-[-0.015em] leading-[1.03] text-[#F2EFE9]">
             {data.title}
           </h2>
+          {impact && <ScenarioImpactStrip impact={impact} />}
           <div role="group" aria-label="Workflow view" className="inline-flex rounded-full border border-[#F2EFE9]/25 p-1 text-sm">
             {(['Steps', 'Map'] as const).map(view => (
               <button type="button" key={view} aria-pressed={mode === view} onClick={() => setMode(view)}

@@ -1,16 +1,21 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Check, Share2 } from 'lucide-react';
+import { ScenarioImpactStrip, type ScenarioImpact } from './ScenarioImpact';
+import { formatMoney } from '../../shared/mathEngine';
 import type { DecisionVerdictData } from '../../shared/schema';
 
 interface Props {
   data: DecisionVerdictData;
+  impact?: ScenarioImpact;
+  levers?: Array<{ key: string; label: string; change: number; active: boolean; apply: () => void }>;
+
   onFreezeBoard?: () => void;
   compact?: boolean;
 }
 
 export const DecisionVerdictCard: React.FC<Props> = ({
-  data,
+  data, impact, levers = [],
   onFreezeBoard,
   compact = false,
 }) => {
@@ -34,16 +39,24 @@ export const DecisionVerdictCard: React.FC<Props> = ({
         className="space-y-4 max-w-4xl"
       >
         <span className="font-mono-tabular text-[11px] uppercase tracking-[0.24em] text-[#5BAE88]">
-          IV / {data.verdictLabel}
+          IV / {impact ? (impact.net < 0 ? 'Review costs' : impact.net === 0 ? 'Break-even' : 'Positive margin') : data.verdictLabel}
         </span>
 
         <h2 className="font-cinema text-4xl sm:text-6xl lg:text-[68px] font-normal tracking-[-0.015em] leading-[1.04] text-[#F2EFE9]">
-          {data.headline}
+          {impact ? (impact.net === 0 ? 'This scenario breaks even.' : `This scenario ${impact.net > 0 ? 'earns' : 'loses'} ${formatMoney(Math.abs(impact.net), impact.currency)}.`) : data.headline}
         </h2>
       </motion.div>
 
       {/* Clean 3-Metric Strip */}
-      {data.kpis.length > 0 && (
+      {impact && <ScenarioImpactStrip impact={impact} />}
+      {levers.length > 0 && <div className="space-y-3">
+        <h3 className="text-[11px] uppercase tracking-[0.18em] text-[#A8A39B]">Test a decision</h3>
+        <div className="flex flex-wrap gap-3">{levers.map(lever => <button type="button" key={lever.key} aria-pressed={lever.active} onClick={lever.apply}
+          className={`rounded-lg border px-5 py-3 text-left transition-colors cursor-pointer ${lever.active ? 'border-[#5BAE88] bg-[#19251F]' : 'border-white/20 hover:border-white/50'}`}>
+          <span className="block text-base">{lever.label}</span><span className="mt-1 block text-xs text-[#A8A39B]">{lever.active ? 'Undo' : 'Projected change'} · {formatMoney(lever.change,impact?.currency || '$',true)}</span>
+        </button>)}</div>
+      </div>}
+      {!impact && data.kpis.length > 0 && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-10 py-8 border-y border-[#F2EFE9]/10">
           {data.kpis.map((kpi, idx) => (
             <motion.div

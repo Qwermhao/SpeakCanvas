@@ -1,14 +1,22 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { ArrowUpRight } from 'lucide-react';
+import { formatMoney, evaluateFormula } from '../../shared/mathEngine';
+import { ScenarioImpactStrip, type ScenarioImpact } from './ScenarioImpact';
 import type { GroundedBenchmarkData } from '../../shared/schema';
 
 interface Props {
   data: GroundedBenchmarkData;
+  impact?: ScenarioImpact;
+  liveParams?: Record<string, number>;
+  primaryExpr?: string;
+  onSelect?: (name: string, values: Record<string, number>) => void;
+  onInspect?: () => void;
   compact?: boolean;
 }
 
-export const GroundedBenchmarkCard: React.FC<Props> = ({ data, compact = false }) => {
+export const GroundedBenchmarkCard: React.FC<Props> = ({ data, impact, liveParams, primaryExpr, onSelect, onInspect, compact = false }) => {
+  const selectable = Boolean(impact && liveParams && primaryExpr && onSelect && data.rows.some(r => r.parameterValues));
   return (
     <section
       className={`w-full max-w-[1320px] mx-auto px-8 sm:px-14 lg:px-20 flex flex-col justify-center ${
@@ -30,8 +38,21 @@ export const GroundedBenchmarkCard: React.FC<Props> = ({ data, compact = false }
         </h2>
       </motion.div>
 
+      {selectable && impact && liveParams && primaryExpr && onSelect && <div className="grid gap-8 lg:grid-cols-[1.3fr_1fr]">
+        <div className="divide-y divide-white/15 border-y border-white/15">{data.rows.map(row => {
+          if (!row.parameterValues) return null;
+          const name = row.cells[data.columns[0]?.key] || row.id;
+          const projection = evaluateFormula(primaryExpr, { ...liveParams, ...row.parameterValues }, NaN);
+          return <button key={row.id} type="button" aria-label={`Apply ${name}`} aria-pressed={impact.selected === name}
+            className="flex w-full cursor-pointer items-center justify-between gap-4 py-5 text-left hover:bg-white/5" onClick={() => onSelect(name,row.parameterValues!)}>
+            <span><span className="block text-xl">{name}</span><span className="block text-sm text-[#A8A39B]">{data.columns.slice(1).map(c => row.cells[c.key]).filter(Boolean).join(' · ')}</span></span>
+            <span className="text-right"><strong className="block font-cinema text-3xl">{Number.isFinite(projection) ? formatMoney(projection,impact.currency,true) : '—'}</strong><small>{impact.selected === name ? 'Selected' : 'Projected net'}</small></span>
+          </button>;
+        })}</div>
+        <aside><ScenarioImpactStrip impact={impact}/>{onInspect && !compact && <button className="mt-4 cursor-pointer text-sm underline" onClick={onInspect}>View audit →</button>}</aside>
+      </div>}
       {/* Pure Hairline Swiss Ledger */}
-      <div className="w-full overflow-x-auto">
+      <div className={`w-full overflow-x-auto ${selectable ? 'hidden' : ''}`}>
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="border-b border-[#F2EFE9]/15 font-mono-tabular text-[10.5px] uppercase tracking-[0.18em] text-[#6E6B65]">
