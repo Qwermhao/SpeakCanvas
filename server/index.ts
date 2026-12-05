@@ -119,19 +119,19 @@ app.get('/demo.mp4', serveDemoFilm);
 app.get(['/demo', '/demo/'], (_req, res) => {
   res.type('html').send(`<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Go to print? · SpeakCanvas</title>
-<meta name="description" content="A campus art sale, five voice commands and a decision you can check. Watch the 2-minute SpeakCanvas demonstration.">
+<title>The workshop decision · SpeakCanvas</title>
+<meta name="description" content="Watch a Saturday workshop organiser compare two venues after ten bookings drop out. Five voice commands drive the plan, the Python audit and the final decision.">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#10110f;color:#eeeade;font:16px system-ui}main{max-width:1180px;margin:auto;padding:clamp(18px,4vw,56px)}
 header,footer{display:flex;justify-content:space-between;align-items:center;gap:20px}header{margin-bottom:18px}h1{font:normal clamp(26px,4vw,48px) Georgia,serif;margin:0}
 video{display:block;width:100%;aspect-ratio:16/9;background:#060705}footer{margin-top:16px;flex-wrap:wrap;color:#cbc8bd;font-size:14px}p{margin:0}a{color:inherit;text-underline-offset:.25em}a:focus-visible{outline:2px solid currentColor;outline-offset:5px}
 </style>
-<main><header><h1>SpeakCanvas</h1><a href="/">Try the canvas</a></header>
-<video controls playsinline preload="metadata" src="/demo.mp4" poster="/print-sale.jpg" aria-label="Go to print? SpeakCanvas narrated demonstration">
-<track kind="captions" src="/print-sale.vtt" srclang="en" label="English">
+<main><header><h1>The workshop decision</h1></header>
+<video controls playsinline preload="metadata" src="/demo.mp4?film=workshop" poster="/workshop.jpg" aria-label="The workshop decision, a narrated SpeakCanvas demonstration">
+<track kind="captions" src="/workshop.vtt" srclang="en" label="English">
 </video>
-<footer><p>Go to print? &nbsp;·&nbsp; 2:16 &nbsp;·&nbsp; English audio and captions</p>
-<a href="/b/print-economics-71d9af6ea8dd552456644560de56870a">Explore the board from the film</a></footer></main></html>`);
+<footer><p>SpeakCanvas &nbsp;·&nbsp; 2:05 &nbsp;·&nbsp; English audio and captions</p>
+<a href="https://speakcanvas-1001667344643.asia-southeast1.run.app/">Open SpeakCanvas</a></footer></main></html>`);
 });
 
 // Serve built SPA in production / Cloud Run
