@@ -139,6 +139,7 @@ export interface GroundedBenchmarkData {
   rows: Array<{
     id: string;
     cells: Record<string, string>;
+    parameterValues?: Record<string, number>;
     highlight?: boolean;
     badge?: string;
     sentiment?: 'best' | 'warning' | 'neutral';
@@ -218,6 +219,7 @@ export interface CanvasBoardState {
   createdAt: string;
   frozenAt?: string;
   durationSeconds?: number;
+  scenarioName?: string;
   cards: BentoCard[];
   transcript: TranscriptSegment[];
   traces: TelemetryTrace[];
