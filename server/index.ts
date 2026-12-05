@@ -3,6 +3,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import fs from 'node:fs';
+import { serveDemoFilm } from './demoFilm';
 import express from 'express';
 import { speechRouter } from './speech';
 import { configuredSpeechClient } from './geminiClient';
@@ -114,9 +115,7 @@ app.get('/api/boards/:slug', async (req, res) => {
 });
 
 // Browsers can stream or seek the public demonstration without signing in.
-app.get('/demo.mp4', (_req, res) => {
-  res.sendFile(path.resolve('SpeakCanvas-Demo.mp4'));
-});
+app.get('/demo.mp4', serveDemoFilm);
 app.get(['/demo', '/demo/'], (_req, res) => {
   res.type('html').send(`<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">

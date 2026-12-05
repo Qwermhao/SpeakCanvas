@@ -8,7 +8,19 @@ async function storageRequest(url: URL, options: RequestInit = {}): Promise<Resp
   const token = await auth.getAccessToken();
   if (!token) throw new Error('Cloud Storage credentials unavailable');
   headers.set('Authorization', `Bearer ${token}`);
-  return fetch(url, { ...options, headers, signal: AbortSignal.timeout(12_000) });
+  return fetch(url, { ...options, headers, signal: options.signal ?? AbortSignal.timeout(12_000) });
+}
+
+/** The public demo route may read only this fixed private object. */
+export async function demoObject(bucket: string, method: 'GET' | 'HEAD', signal: AbortSignal, range?: string) {
+  const url = new URL(`https://storage.googleapis.com/${encodeURIComponent(bucket)}/demo/print-sale-v2.mp4`);
+  // Limit the time to first headers while allowing slow clients to stream the entire film.
+  const headerTimeout = new AbortController();
+  const timer = setTimeout(() => headerTimeout.abort(), 12_000);
+  try {
+    return await storageRequest(url, { method, headers: { 'Accept-Encoding': 'identity', ...(range ? { Range: range } : {}) },
+      signal: AbortSignal.any([signal, headerTimeout.signal]) });
+  } finally { clearTimeout(timer); }
 }
 
 function objectName(slug: string) { return `boards/${slug}.json`; }
