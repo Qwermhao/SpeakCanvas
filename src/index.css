@@ -1,0 +1,231 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-serif: 'Instrument Serif', Georgia, serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: #0B0B0A;
+    color: #F2EFE9;
+    scroll-behavior: smooth;
+  }
+}
+
+.font-cinema {
+  font-family: var(--font-serif);
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Matte Kodak 5219 warm cinema stock — zero neon blobs, zero sci-fi glow */
+.film-stock-bg {
+  background-color: #0B0B0A;
+  background-image:
+    radial-gradient(ellipse 90% 65% at 22% 12%, rgba(242, 239, 233, 0.042), transparent 65%),
+    radial-gradient(ellipse 70% 60% at 82% 88%, rgba(168, 162, 152, 0.025), transparent 70%);
+}
+
+.film-stock-loss {
+  background-color: #0C0A0A;
+  background-image:
+    radial-gradient(ellipse 80% 60% at 25% 15%, rgba(217, 78, 59, 0.065), transparent 65%),
+    radial-gradient(ellipse 70% 60% at 82% 88%, rgba(242, 239, 233, 0.02), transparent 70%);
+}
+
+.film-stock-profit {
+  background-color: #0A0C0B;
+  background-image:
+    radial-gradient(ellipse 80% 60% at 25% 15%, rgba(77, 158, 122, 0.068), transparent 65%),
+    radial-gradient(ellipse 70% 60% at 82% 88%, rgba(242, 239, 233, 0.02), transparent 70%);
+}
+
+.film-vignette {
+  background: radial-gradient(
+    ellipse 85% 80% at 50% 50%,
+    transparent 48%,
+    rgba(6, 6, 5, 0.55) 85%,
+    rgba(4, 4, 4, 0.88) 100%
+  );
+}
+
+.film-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  opacity: 0.032;
+  mix-blend-mode: overlay;
+}
+
+@keyframes captionProgress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.animate-caption-progress {
+  transform-origin: left center;
+  animation: captionProgress linear forwards;
+}
+
+/* Precision matte mechanical slider (Leica / Teenage Engineering restraint) */
+input[type="range"].film-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 1.5px;
+  border-radius: 999px;
+  outline: none;
+  cursor: pointer;
+}
+
+input[type="range"].film-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 999px;
+  background: #F2EFE9;
+  border: none;
+  cursor: grab;
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+input[type="range"].film-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.25);
+  background: #FFFFFF;
+}
+
+input[type="range"].film-slider:active::-webkit-slider-thumb {
+  cursor: grabbing;
+}
+
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(242, 239, 233, 0.14);
+  border-radius: 999px;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 14mm 15mm;
+  }
+
+  .print-sheet { overflow: visible !important; min-height: auto !important; }
+  .print-sheet [role="group"][aria-label="Workflow view"] { display: none !important; }
+  .print-sheet .film-stock-bg, .print-sheet .film-stock-profit, .print-sheet .film-stock-loss, .print-sheet .film-vignette, .print-sheet .film-grain { display: none !important; }
+  .no-print {
+    display: none !important;
+  }
+
+  html,
+  body {
+    background: #FFFFFF !important;
+    color: #141413 !important;
+    overflow: visible !important;
+    height: auto !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  main {
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    min-height: auto !important;
+    display: block !important;
+  }
+
+  section {
+    min-height: auto !important;
+    padding-top: 18px !important;
+    padding-bottom: 18px !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  /* High-contrast editorial ink palette on crisp white PDF paper */
+  .print-sheet,
+  .print-sheet h1,
+  .print-sheet h2,
+  .print-sheet h3,
+  .print-sheet strong {
+    color: #141413 !important;
+  }
+
+  .print-sheet [class*="text-[#F2EFE9]"],
+  .print-sheet [class*="text-[#EAE6DF]"],
+  .print-sheet [class*="text-[#D6D2CA]"] {
+    color: #18181B !important;
+  }
+
+  .print-sheet [class*="text-[#8E8A82]"],
+  .print-sheet [class*="text-[#A8A39B]"],
+  .print-sheet [class*="text-[#A3ACB6]"],
+  .print-sheet [class*="text-[#7A766F]"],
+  .print-sheet [class*="text-[#6E6B65]"],
+  .print-sheet [class*="text-[#5C5954]"] {
+    color: #52525B !important;
+  }
+
+  .print-sheet [class*="text-[#5BAE88]"],
+  .print-sheet [class*="text-[#62B58F]"] {
+    color: #15803D !important;
+  }
+
+  .print-sheet [class*="text-[#D95F4E]"],
+  .print-sheet [class*="text-[#D96B5B]"] {
+    color: #BE123C !important;
+  }
+
+  .print-sheet [class*="border-[#F2EFE9]"],
+  .print-sheet [class*="divide-[#F2EFE9]"] > * {
+    border-color: rgba(20, 20, 19, 0.14) !important;
+  }
+
+  .print-sheet [class*="bg-[#F2EFE9]/20"] {
+    background-color: rgba(20, 20, 19, 0.25) !important;
+  }
+
+  .print-sheet :where(div, section, article, p, h1, h2, h3) {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+    transition: none !important;
+    animation: none !important;
+  }
+
+  /* Crisp waterfall bars on white paper */
+  .print-bar-gross {
+    background-color: #18181B !important;
+  }
+  .print-bar-sub {
+    background-color: #64748B !important;
+  }
+  .print-bar-neg {
+    background-color: #DC2626 !important;
+  }
+  .print-bar-pos {
+    background-color: #15803D !important;
+  }
+
+  input[type="range"].film-slider {
+    opacity: 0.75 !important;
+    background: rgba(20, 20, 19, 0.18) !important;
+  }
+}
