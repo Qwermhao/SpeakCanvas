@@ -4,11 +4,27 @@ SpeakCanvas turns a spoken explanation into a workflow or a decision model. Star
 
 [Open SpeakCanvas on Google Cloud Run](https://speakcanvas-1001667344643.asia-southeast1.run.app)
 
-[Watch the Saturday workshop demonstration (2:05)](https://speakcanvas-1001667344643.asia-southeast1.run.app/demo.mp4?film=workshop)
+## Demo films
+
+- [The Saturday workshop demonstration (2:05)](https://speakcanvas-1001667344643.asia-southeast1.run.app/demo.mp4?film=workshop): the narrated walkthrough served by the app at `/demo`. A smaller copy is [`SpeakCanvas-Demo.mp4`](SpeakCanvas-Demo.mp4).
+- [Live Cloud Run recording (1:52)](media/SpeakCanvas-Demo-Claude.mp4): synthesized speech played into the microphone of the deployed app, recorded without any scripted canvas updates. See [`media/video-build`](media/video-build) for how it was produced.
 
 ## Try it
 
 Allow the microphone in Chrome on HTTPS or localhost. For example, describe how you collect bookings, prepare workshop materials and welcome guests. Add another step aloud. To check the budget, say that you expect to sell 30 tickets at $24 each, with $8 in cost per ticket and $400 in fixed costs. Reduce sales to 20 tickets, then compare a $280 studio with a $400 hall. The Trace panel identifies which engine produced each change. You can also select a short audio recording.
+
+## Repository layout
+
+| Path | Contents |
+| --- | --- |
+| `src/` | React client: canvas scenes, voice dock, trace drawer and share modal |
+| `server/` | Express server, Gemini orchestration, speech recognition, Python verification and snapshot storage |
+| `shared/` | Schema, layout and arithmetic shared by client and server |
+| `scripts/` | Regression checks (`npm run verify` and spoken-scenario tests) |
+| `public/` | Poster and captions for the `/demo` page |
+| `media/` | Additional demo film and the scripts that produced it |
+| `SpeakCanvas-Demo.mp4` | Local fallback for `/demo.mp4`; the server loads it from the repository root |
+| `Dockerfile`, `deploy-cloudrun.sh` | Cloud Run build and deployment |
 
 ## Run locally
 
