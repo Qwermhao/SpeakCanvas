@@ -120,11 +120,19 @@ app.get('/demo.mp4', (_req, res) => {
 app.get(['/demo', '/demo/'], (_req, res) => {
   res.type('html').send(`<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SpeakCanvas · Live demonstration</title>
-<style>body{margin:0;background:#10100e;color:#eee9df;font:16px system-ui}main{max-width:1100px;margin:auto;padding:clamp(20px,5vw,64px)}video{width:100%;aspect-ratio:16/9;background:#050505}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}h1{font:clamp(23px,4vw,44px) Georgia,serif;margin:0}a{color:inherit}</style>
+<title>Go to print? · SpeakCanvas</title>
+<meta name="description" content="A campus art sale, five voice commands and a decision you can check. Watch the 2-minute SpeakCanvas demonstration.">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10110f;color:#eeeade;font:16px system-ui}main{max-width:1180px;margin:auto;padding:clamp(18px,4vw,56px)}
+header,footer{display:flex;justify-content:space-between;align-items:center;gap:20px}header{margin-bottom:18px}h1{font:normal clamp(26px,4vw,48px) Georgia,serif;margin:0}
+video{display:block;width:100%;aspect-ratio:16/9;background:#060705}footer{margin-top:16px;flex-wrap:wrap;color:#cbc8bd;font-size:14px}p{margin:0}a{color:inherit;text-underline-offset:.25em}a:focus-visible{outline:2px solid currentColor;outline-offset:5px}
+</style>
 <main><header><h1>SpeakCanvas</h1><a href="/">Try the canvas</a></header>
-<video controls playsinline preload="metadata" src="/demo.mp4" aria-label="SpeakCanvas narrated demonstration"></video>
-<p>Campus art print sale · Real voice commands, scenario comparison and Python-verified decisions</p></main></html>`);
+<video controls playsinline preload="metadata" src="/demo.mp4" poster="/print-sale.jpg" aria-label="Go to print? SpeakCanvas narrated demonstration">
+<track kind="captions" src="/print-sale.vtt" srclang="en" label="English">
+</video>
+<footer><p>Go to print? &nbsp;·&nbsp; 2:16 &nbsp;·&nbsp; English audio and captions</p>
+<a href="/b/print-economics-71d9af6ea8dd552456644560de56870a">Explore the board from the film</a></footer></main></html>`);
 });
 
 // Serve built SPA in production / Cloud Run
