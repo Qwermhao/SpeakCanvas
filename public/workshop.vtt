@@ -1,0 +1,185 @@
+WEBVTT
+
+1
+00:00:00.350 --> 00:00:02.830
+Should I book the hall for Saturday’s workshop?
+
+2
+00:00:02.830 --> 00:00:05.310
+Watch what happens when ten people drop out.
+
+3
+00:00:07.058 --> 00:00:08.792
+First collect the bookings,
+
+4
+00:00:08.792 --> 00:00:10.525
+then prepare the materials,
+
+5
+00:00:10.525 --> 00:00:12.258
+finally welcome the guests.
+
+6
+00:00:14.433 --> 00:00:15.937
+That gives me three handoffs.
+
+7
+00:00:15.937 --> 00:00:18.344
+I can open the map and see what
+
+8
+00:00:18.344 --> 00:00:19.246
+depends on what.
+
+9
+00:00:19.246 --> 00:00:21.653
+There’s one thing I always forget at the
+
+10
+00:00:21.653 --> 00:00:21.953
+end.
+
+11
+00:00:24.517 --> 00:00:26.517
+Next, email the slides.
+
+12
+00:00:28.683 --> 00:00:30.423
+The slides are on the plan.
+
+13
+00:00:30.423 --> 00:00:31.873
+Now for the booking decision.
+
+14
+00:00:31.873 --> 00:00:34.193
+I’m going to give it the four numbers
+
+15
+00:00:34.193 --> 00:00:35.643
+I got from the organizer.
+
+16
+00:00:37.808 --> 00:00:40.880
+We sell thirty tickets at twenty four dollars
+
+17
+00:00:40.880 --> 00:00:43.184
+each. Each ticket costs eight dollars.
+
+18
+00:00:43.184 --> 00:00:45.488
+Fixed costs are four hundred dollars.
+
+19
+00:00:47.642 --> 00:00:50.476
+Thirty tickets bring in seven hundred and twenty
+
+20
+00:00:50.476 --> 00:00:52.956
+dollars. Materials take two hundred and forty.
+
+21
+00:00:52.956 --> 00:00:54.727
+After paying for the hall,
+
+22
+00:00:54.727 --> 00:00:56.499
+we have eighty dollars left.
+
+23
+00:00:56.499 --> 00:00:59.333
+I can open the Python audit and check
+
+24
+00:00:59.333 --> 00:01:00.042
+every input.
+
+25
+00:01:03.517 --> 00:01:06.141
+Set ticket sales to twenty and give me
+
+26
+00:01:06.141 --> 00:01:06.797
+a verdict.
+
+27
+00:01:08.975 --> 00:01:10.341
+Same price, same materials,
+
+28
+00:01:10.341 --> 00:01:12.049
+same room. With twenty people,
+
+29
+00:01:12.049 --> 00:01:13.415
+we’re eighty dollars short.
+
+30
+00:01:13.415 --> 00:01:16.147
+I’d rather keep the ticket price and see
+
+31
+00:01:16.147 --> 00:01:17.855
+what a different room does.
+
+32
+00:01:20.933 --> 00:01:23.697
+Compare the studio at two hundred and eighty
+
+33
+00:01:23.697 --> 00:01:26.461
+dollars in fixed costs with the hall at
+
+34
+00:01:26.461 --> 00:01:28.533
+four hundred dollars in fixed costs.
+
+35
+00:01:30.683 --> 00:01:32.526
+Look at those two rows.
+
+36
+00:01:32.526 --> 00:01:34.368
+The studio leaves forty dollars.
+
+37
+00:01:34.368 --> 00:01:36.211
+The hall still loses eighty.
+
+38
+00:01:36.211 --> 00:01:37.685
+I’ll choose the studio,
+
+39
+00:01:37.685 --> 00:01:40.632
+then open the audit again so the committee
+
+40
+00:01:40.632 --> 00:01:42.843
+can see which room I picked.
+
+41
+00:01:46.308 --> 00:01:47.403
+At twenty bookings,
+
+42
+00:01:47.403 --> 00:01:48.498
+the studio works.
+
+43
+00:01:48.498 --> 00:01:50.323
+Eighteen tickets cover its costs.
+
+44
+00:01:50.323 --> 00:01:52.148
+I’m freezing that version now.
+
+45
+00:01:52.148 --> 00:01:55.068
+The link opens the plan with the workflow,
+
+46
+00:01:55.068 --> 00:01:57.988
+the numbers, and the choice we just made.
