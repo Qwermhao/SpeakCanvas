@@ -4,7 +4,7 @@ SpeakCanvas turns a spoken explanation into a workflow or a decision model. Star
 
 [Open SpeakCanvas on Google Cloud Run](https://speakcanvas-1001667344643.asia-southeast1.run.app)
 
-[Watch the narrated 2:25 demonstration](https://github.com/Qwermhao/SpeakCanvas/blob/main/SpeakCanvas-Demo.mp4)
+[Watch the narrated 2:25 demonstration](https://speakcanvas-1001667344643.asia-southeast1.run.app/demo)
 
 ## Try it
 
