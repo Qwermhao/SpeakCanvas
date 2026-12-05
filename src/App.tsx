@@ -307,7 +307,7 @@ export const App: React.FC = () => {
   );
 
   const processSpokenUtterance = useCallback(
-    async (utterance: string) => {
+    async (utterance: string, demo = false) => {
       const clean = utterance.trim();
       if (!clean) return;
       setLastSpokenText(clean);
@@ -322,6 +322,7 @@ export const App: React.FC = () => {
           boardState: boardRef.current,
           utterance: clean,
           previousInteractionId,
+          demo,
         }),
       });
       if (!res.ok) throw new Error('Canvas update failed. Please try again.');
@@ -417,7 +418,16 @@ export const App: React.FC = () => {
       }
 
       setInterimCaption('');
-      await processSpokenUtterance(cue.utterance);
+      try {
+        await processSpokenUtterance(cue.utterance, true);
+      } catch {
+        if (autoPlayTokenRef.current === token) {
+          setNotice('The demo could not update the canvas. Press Demo to try again.');
+          setIsAutoPlaying(false);
+          setAutoWaitMs(null);
+        }
+        return;
+      }
       setCurrentStepIndex(i + 1);
 
       if (i < total - 1) {
