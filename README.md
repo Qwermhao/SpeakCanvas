@@ -1,2 +1,31 @@
 # SpeakCanvas
-A voice-driven canvas for workflows and Python-verified decisions. Built for JustBuildLah with Gemini 4.
+
+SpeakCanvas turns a spoken explanation into a workflow or a decision model. Start speaking, describe the steps or the economics, then change an assumption aloud. You can inspect the arithmetic and share an interactive snapshot.
+
+[Open SpeakCanvas on Google Cloud Run](https://speakcanvas-1001667344643.asia-southeast1.run.app)
+
+[Watch the narrated 2:25 demonstration](https://github.com/Qwermhao/SpeakCanvas/blob/main/SpeakCanvas-Demo.mp4)
+
+## Try it
+
+Allow the microphone in Chrome on HTTPS or localhost. For example, describe how you collect film submissions, schedule screenings and notify volunteers. Add a step in a second turn. For a financial model, state the ticket quantity, price, cost per ticket and fixed costs. The Trace panel identifies which engine produced each change. You can also select a short audio recording.
+
+## Run locally
+
+Requires Node 22.13 or later and Python 3. Use `npm ci`, then `npm run dev`. Open http://localhost:4821. For production use `npm run build` followed by `npm start`. The server listens on `PORT` or 4820. Run `npm run typecheck`, `npm run verify` and `node --test --import tsx scripts/verify-spoken-scenarios.ts` for the regression checks.
+
+## Speech, synthesis and verification
+
+A compatible Gemini Live model can return microphone transcripts. The server can also transcribe speech clips with a compatible Gemini audio model. Google Cloud Speech-to-Text can transcribe short clips if Vertex returns a temporary quota error. The browser and optional local Whisper recognizer provide alternatives. For local Whisper set `SPEAKCANVAS_WHISPER_PYTHON` to a Python interpreter with faster-whisper and `SPEAKCANVAS_WHISPER_MODEL` to a local model directory. No model weights or voice recordings are included.
+
+Gemini structures the transcript into cards and can request Google Search. Search evidence links come from the model's grounding response. The local fallback can extract explicit workflows and simple unit economics. It identifies itself in Trace and labels example comparisons. Model-generated arithmetic passes through a restricted expression grammar before Python evaluates it. The client can preview sliders while waiting for a new proof.
+
+## Deploy to Cloud Run
+
+From Cloud Shell in the target project run `bash deploy-cloudrun.sh`. The script uses source deployment, creates a private Cloud Storage bucket for immutable board snapshots, and reads the service URL from Cloud Run. Configure the model IDs that the target project can access with `GEMINI_MODEL`, `GEMINI_AUDIO_MODEL` and `GEMINI_LIVE_MODEL`. Provide `RUNTIME_SERVICE_ACCOUNT` to select a runtime identity. It needs permission to invoke the selected model and create and read objects in the snapshot bucket. Source deployment requires Cloud Build and Artifact Registry permissions for the build identity. Set `GEMINI_KEY_SECRET` to the name of an existing accessible Secret Manager secret to use a Gemini Developer API key instead of Vertex AI. SQLite is used for local development when no bucket is configured.
+
+Anyone who has a shared board link can see that snapshot, including the spoken transcript. The application does not write uploaded audio to snapshot storage.
+
+## License
+
+MIT, as specified in the project manifest. See [LICENSE](LICENSE).
