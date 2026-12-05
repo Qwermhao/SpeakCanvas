@@ -20,6 +20,7 @@ import type {
   VoiceSandboxData,
 } from '../shared/schema';
 import { evaluateFormula } from '../shared/mathEngine';
+import { PENDING_FINANCE } from '../shared/schema';
 import { CinemaAtmosphere, type CinemaMood } from './components/CinemaAtmosphere';
 import { CausalFlowCard } from './components/CausalFlowCard';
 import { PythonWaterfallCard } from './components/PythonWaterfallCard';
@@ -209,6 +210,12 @@ export const App: React.FC = () => {
 
       setBoard((prev) => {
         const cardMap = new Map<string, BentoCard>(prev.cards.map((c) => [c.type, c]));
+        if (patch.upsertedCards.some(c => c.id === PENDING_FINANCE)) {
+          // Prior totals and decisions apply to a different set of inputs.
+          cardMap.clear();
+        } else if (cardMap.get('causal_flow')?.id === PENDING_FINANCE && patch.upsertedCards.some(c => c.type === 'python_waterfall')) {
+          cardMap.delete('causal_flow');
+        }
         for (const incoming of patch.upsertedCards) {
           cardMap.set(incoming.type, incoming);
         }
